@@ -1,0 +1,6 @@
+# Tumblr blogs (one per line: a blog name or a custom domain)
+# "staff" means staff.tumblr.com; "photos.example.com" is fetched as-is.
+# Fetched over public RSS, so no Tumblr account or API key is needed and
+# mature-flagged blogs you list here are read without signing in.
+# Lines starting with # are comments
+staff
