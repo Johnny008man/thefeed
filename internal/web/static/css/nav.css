@@ -115,7 +115,12 @@
       }
 
       .nav-tab {
-        min-height: 42px;
+        min-height: 46px;
+      }
+
+      .nav-badge,
+      .nav-tag {
+        top: 0;
       }
 
       .channel-list {
@@ -126,13 +131,12 @@
       .tm-channels-list {
         padding-bottom: calc(128px + var(--safe-bottom));
       }
-    }
 
-    /* Narrow layouts: the corner badges have no room beside the labels. */
-    @media (max-width: 900px) {
-      .nav-tag,
-      .nav-badge-count {
-        display: none;
+      .messages,
+      .tmb-list,
+      .tmb-posts,
+      .sm-scroll {
+        margin-bottom: calc(128px + var(--safe-bottom));
       }
     }
 
@@ -192,6 +196,13 @@
        trapped behind the capsule — the nav is a bottom bar on EVERY width. */
     .channel-list {
       padding-bottom: calc(82px + var(--safe-bottom)) !important;
+    }
+
+    .messages,
+    .tmb-list,
+    .tmb-posts,
+    .sm-scroll {
+      margin-bottom: calc(82px + var(--safe-bottom));
     }
 
     @media (max-width: 768px) {
