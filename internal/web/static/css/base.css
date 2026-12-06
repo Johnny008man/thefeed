@@ -146,13 +146,13 @@
       --surface: #ffffff;
       --surface2: #e8eaed;
       --border: #d3d6da;
-      --accent: #3390ec;
-      --accent-hover: #2b7dd6;
+      --accent: #1a65c0;
+      --accent-hover: #17539b;
       --text: #1a1a1a;
       --text-dim: #5f656b;
       --success: #4fae4e;
       --error: #e53935;
-      --send-color: #3390ec;
+      --send-color: #1a65c0;
       --msg-in: #ffffff;
       --msg-out: #d3eafe;
       --hover: #e8eaed;

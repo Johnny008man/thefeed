@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -214,4 +215,153 @@ func fetchXFromMirror(ctx context.Context, client *http.Client, instance, userna
 		title = "@" + username
 	}
 	return posts, title, nil
+}
+
+// tumblrReadPost is one post of the legacy /api/read/json feed, which still
+// pages (unlike RSS, which stops at the newest ~20 posts).
+type tumblrReadPost struct {
+	ID           string `json:"id"`
+	URL          string `json:"url"`
+	DateGMT      string `json:"date-gmt"`
+	RegularTitle string `json:"regular-title"`
+	RegularBody  string `json:"regular-body"`
+	PhotoCaption string `json:"photo-caption"`
+	QuoteText    string `json:"quote-text"`
+	LinkText     string `json:"link-text"`
+	LinkURL      string `json:"link-url"`
+	PhotoURL1280 string `json:"photo-url-1280"`
+	PhotoURL500  string `json:"photo-url-500"`
+	Photos       []struct {
+		PhotoURL1280 string `json:"photo-url-1280"`
+		PhotoURL500  string `json:"photo-url-500"`
+	} `json:"photos"`
+}
+
+type tumblrRead struct {
+	Posts      []tumblrReadPost `json:"posts"`
+	PostsTotal int              `json:"posts-total"`
+	Tumblelog  struct {
+		Title string `json:"title"`
+	} `json:"tumblelog"`
+}
+
+// FetchTumblrBlogPage returns one page of a blog's posts, newest first: start
+// is the offset and limit the page size. It uses the legacy JSON feed, which
+// still pages, and falls back to RSS for the first page when that is gone.
+func FetchTumblrBlogPage(ctx context.Context, client *http.Client, account string, start, limit int) ([]PublicPost, string, bool, error) {
+	if client == nil {
+		client = publicTumblrClient
+	}
+	if start < 0 {
+		start = 0
+	}
+	if limit <= 0 {
+		limit = 20
+	}
+	host, err := tumblrBlogHost(account)
+	if err != nil {
+		return nil, "", false, err
+	}
+
+	u := fmt.Sprintf("https://%s/api/read/json?start=%d&num=%d", host, start, limit)
+	if body, readErr := tumblrRSSGet(ctx, client, u); readErr == nil {
+		if posts, title, total, perr := parseTumblrRead(body, account, start); perr == nil {
+			return posts, title, total > start+len(posts), nil
+		}
+	} else if start > 0 {
+		return nil, "", false, readErr
+	}
+
+	posts, title, rssErr := FetchTumblrBlog(ctx, client, account)
+	if rssErr != nil {
+		return nil, "", false, rssErr
+	}
+	if start >= len(posts) {
+		return nil, title, false, nil
+	}
+	end := start + limit
+	if end > len(posts) {
+		end = len(posts)
+	}
+	return posts[start:end], title, false, nil
+}
+
+func parseTumblrRead(body []byte, account string, start int) ([]PublicPost, string, int, error) {
+	raw := string(sanitizeUTF8(body))
+	open, close := strings.Index(raw, "{"), strings.LastIndex(raw, "}")
+	if open < 0 || close <= open {
+		return nil, "", 0, fmt.Errorf("parse tumblr read: no json body")
+	}
+	var read tumblrRead
+	if err := json.Unmarshal([]byte(raw[open:close+1]), &read); err != nil {
+		return nil, "", 0, fmt.Errorf("parse tumblr read: %w", err)
+	}
+	title := strings.TrimSpace(read.Tumblelog.Title)
+	if title == "" {
+		title = account
+	}
+
+	posts := make([]PublicPost, 0, len(read.Posts))
+	for _, item := range read.Posts {
+		material := strings.TrimSpace(item.ID)
+		if material == "" {
+			material = strings.TrimSpace(item.URL)
+		}
+		if material == "" {
+			continue
+		}
+		id := crc32.ChecksumIEEE([]byte(material))
+		if id == 0 {
+			id = 1
+		}
+
+		markup := item.RegularBody
+		if strings.TrimSpace(markup) == "" {
+			markup = item.PhotoCaption
+		}
+		if strings.TrimSpace(markup) == "" {
+			markup = item.QuoteText
+		}
+		text, images := extractTumblrContent(markup)
+		if strings.TrimSpace(text) == "" {
+			text = strings.TrimSpace(item.RegularTitle)
+		}
+		if strings.TrimSpace(text) == "" {
+			text = strings.TrimSpace(item.LinkText)
+		}
+		for _, src := range []string{item.PhotoURL1280, item.PhotoURL500} {
+			if u := strings.TrimSpace(src); u != "" {
+				images = append(images, u)
+				break
+			}
+		}
+		for _, photo := range item.Photos {
+			src := photo.PhotoURL1280
+			if strings.TrimSpace(src) == "" {
+				src = photo.PhotoURL500
+			}
+			if u := strings.TrimSpace(src); u != "" {
+				images = append(images, u)
+			}
+		}
+
+		var stamp uint32
+		if t, err := time.Parse("2006-01-02 15:04:05 MST", strings.TrimSpace(item.DateGMT)); err == nil {
+			stamp = uint32(t.Unix())
+		}
+		link := strings.TrimSpace(item.URL)
+		if link == "" {
+			link = strings.TrimSpace(item.LinkURL)
+		}
+
+		posts = append(posts, PublicPost{
+			ID:        id,
+			Title:     string(sanitizeUTF8([]byte(strings.TrimSpace(item.RegularTitle)))),
+			Text:      string(sanitizeUTF8([]byte(strings.TrimSpace(text)))),
+			Timestamp: stamp,
+			Images:    dedupeStrings(images),
+			Link:      link,
+		})
+	}
+	return posts, title, read.PostsTotal, nil
 }

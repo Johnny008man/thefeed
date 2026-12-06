@@ -12,10 +12,8 @@ import (
 	"github.com/sartoopjj/thefeed/internal/server"
 )
 
-// publicFeedFirstPage is how many posts the Tumblr and X sections render at a
-// time; the client paginates by index, so "more" only reports whether another
-// page exists past start+publicFeedFirstPage.
-const publicFeedFirstPage = 8
+// publicFeedPageSize is the number of posts a Tumblr page request returns.
+const publicFeedPageSize = 20
 
 // handleTumblrBlog serves /api/tumblr/blog?name=<blog>&start=<n> for the
 // Tumblr section: a blog's public RSS posts plus the cursor the client sent
@@ -33,7 +31,7 @@ func (s *Server) handleTumblrBlog(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	posts, title, err := server.FetchTumblrBlog(ctx, s.publicFeedClient, name)
+	posts, title, more, err := server.FetchTumblrBlogPage(ctx, s.publicFeedClient, name, start, publicFeedPageSize)
 	if err != nil {
 		writeJSONStatus(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
 		return
@@ -44,7 +42,7 @@ func (s *Server) handleTumblrBlog(w http.ResponseWriter, r *http.Request) {
 		"title": title,
 		"posts": posts,
 		"start": start,
-		"more":  len(posts) > start+publicFeedFirstPage,
+		"more":  more,
 	})
 }
 
