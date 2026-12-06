@@ -878,6 +878,10 @@ var I18N = {
     favorites: 'برگزیده‌ها',
     favorites_empty: 'هنوز چیزی برگزیده نشده',
     favorites_hint: 'روی ستاره‌ی هر پست بزنید تا اینجا بماند',
+    aria_back: 'بازگشت',
+    aria_send: 'ارسال',
+    aria_select_profile: 'انتخاب پروفایل',
+    favorite_add: 'افزودن به برگزیده‌ها',
     favorite_remove: 'حذف از برگزیده‌ها',
     tumblr_new: 'تازه',
     tumblr_loading: 'در حال بارگیری…',
@@ -1796,6 +1800,10 @@ var I18N = {
     favorites: 'Favorites',
     favorites_empty: 'Nothing saved yet',
     favorites_hint: 'Tap the star on a post to keep it here',
+    aria_back: 'Back',
+    aria_send: 'Send',
+    aria_select_profile: 'Select profile',
+    favorite_add: 'Add to favorites',
     favorite_remove: 'Remove from favorites',
     tumblr_new: 'New',
     tumblr_loading: 'Loading...',
@@ -1862,10 +1870,11 @@ function t(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k }
 function applyLang() {
   var isRtl = lang === 'fa';
   document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang || 'en';
   document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n) });
   document.querySelectorAll('[data-i18n-ph]').forEach(function (el) { el.placeholder = t(el.dataset.i18nPh) });
   document.querySelectorAll('[data-i18n-title]').forEach(function (el) { el.title = t(el.dataset.i18nTitle) });
+  document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.i18nAria)) });
   document.querySelectorAll('[data-i18n-body]').forEach(function (el) { el.innerHTML = t(el.dataset.i18nBody) });
   var lf = document.getElementById('langFa'); if (lf) lf.classList.toggle('active-lang', lang === 'fa');
   var le = document.getElementById('langEn'); if (le) le.classList.toggle('active-lang', lang === 'en');
