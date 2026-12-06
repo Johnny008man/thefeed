@@ -926,6 +926,7 @@
     }
 
     .rs-tile-display { background: #3b82f6; }
+    .rs-tile-favorites { background: #e11d48; }
     .rs-tile-connection { background: #22c55e; }
     .rs-tile-storage { background: #f59e0b; }
     .rs-tile-backup { background: #a855f7; }

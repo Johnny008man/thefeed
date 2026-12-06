@@ -32,7 +32,7 @@ function openSettings(adopt) {
 }
 
 function switchSettingsTab(tab) {
-  var tabs = ['display', 'connection', 'storage', 'backup', 'about'];
+  var tabs = ['favorites', 'display', 'connection', 'storage', 'backup', 'about'];
   tabs.forEach(function (name) {
     var btn = document.getElementById('settingsTabBtn' + name.charAt(0).toUpperCase() + name.slice(1));
     var panel = document.getElementById('settingsPanel' + name.charAt(0).toUpperCase() + name.slice(1));
@@ -43,10 +43,11 @@ function switchSettingsTab(tab) {
     if (panel) panel.style.display = name === tab ? '' : 'none';
   });
   if (tab === 'storage') loadCacheStats();
+  if (tab === 'favorites' && typeof renderFavorites === 'function') renderFavorites();
   var actions = document.getElementById('settingsActions');
   if (actions) {
     var save = actions.querySelector('[onclick="saveSettings()"]');
-    if (tab === 'backup' || tab === 'about' || tab === 'storage') {
+    if (tab === 'backup' || tab === 'about' || tab === 'storage' || tab === 'favorites') {
       if (save) save.style.display = 'none';
     } else {
       if (save) save.style.display = '';
@@ -156,7 +157,7 @@ var settingsHistoryPushed = false;
 var settingsSuppressPopstate = 0;
 var settingsPanePushed = false;     // mobile: a settings section is open over the sidebar
 var settingsTab = 'display';
-var SETTINGS_TABS = ['display', 'connection', 'storage', 'backup', 'about'];
+var SETTINGS_TABS = ['favorites', 'display', 'connection', 'storage', 'backup', 'about'];
 
 function settingsReparentOnce() {
   if (_settingsReparented) return;
@@ -189,13 +190,14 @@ function renderSettingsSidebar() {
     + chev + '</button>';
   h += '<div class="rs-label">' + esc(t('settings') || 'Settings') + '</div>';
   var labels = {
+    favorites: t('settings_tab_favorites') || 'Favorites',
     display: t('settings_tab_display') || 'Display',
     connection: t('settings_tab_connection') || 'Connection',
     storage: t('settings_tab_storage') || 'Storage',
     backup: t('settings_tab_backup') || 'Backup',
     about: t('settings_tab_about') || 'About'
   };
-  var icons = { display: 'settings', connection: 'antenna', storage: 'stats', backup: 'bank', about: 'info' };
+  var icons = { favorites: 'heart', display: 'settings', connection: 'antenna', storage: 'stats', backup: 'bank', about: 'info' };
   SETTINGS_TABS.forEach(function (name) {
     // Highlight the section currently shown in the pane (desktop two-pane: both
     // the list and the open section are visible, so the active one must stand out).
@@ -212,7 +214,7 @@ function settingsShowSection(tab, swapMobile) {
   switchSettingsTab(tab);
   var titleEl = document.getElementById('settingsPaneTitle');
   if (titleEl) {
-    var lbl = { display: 'settings_tab_display', connection: 'settings_tab_connection', storage: 'settings_tab_storage', backup: 'settings_tab_backup', about: 'settings_tab_about' }[tab];
+    var lbl = { favorites: 'settings_tab_favorites', display: 'settings_tab_display', connection: 'settings_tab_connection', storage: 'settings_tab_storage', backup: 'settings_tab_backup', about: 'settings_tab_about' }[tab];
     titleEl.textContent = t(lbl) || (t('settings') || 'Settings');
   }
   renderSettingsSidebar();
