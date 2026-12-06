@@ -36,6 +36,8 @@
   <link rel="stylesheet" href="/static/css/responsive.css">
   <link rel="stylesheet" href="/static/css/saved.css">
   <link rel="stylesheet" href="/static/css/tel.css">
+  <link rel="stylesheet" href="/static/css/tumblr.css">
+  <link rel="stylesheet" href="/static/css/favorites.css">
   <link rel="stylesheet" href="/static/css/nav.css">
 </head>
 
@@ -70,6 +72,10 @@
       try { lang = localStorage.getItem('thefeed_lang') || ''; } catch (e) { }
       try { if (!lang && typeof IOS !== 'undefined' && IOS.getLang) lang = IOS.getLang() || ''; } catch (e) { }
       try { if (!lang && typeof Android !== 'undefined' && Android.getLang) lang = Android.getLang() || ''; } catch (e) { }
+      // Whether *this* browser has picked before. The server's lang is shared
+      // by everyone on the backend, so it must not decide whether a new
+      // device gets the picker: only a choice made here does.
+      var chosenHere = !!lang;
       if (!lang) {
         try {
           var xhr = new XMLHttpRequest();
@@ -78,13 +84,21 @@
           if (xhr.status === 200) lang = (JSON.parse(xhr.responseText).lang || '');
         } catch (e) { }
       }
-      if (!lang) document.getElementById('firstRunLangModal').style.display = 'flex';
+      // With a language already chosen here the picker is dead weight: drop it
+      // from the DOM instead of leaving it hidden, so its "TheFeed" wordmark
+      // cannot shadow lookups for the nav's "Feed" label (text search matches
+      // hidden nodes first when they come earlier in the document).
+      var firstRun = document.getElementById('firstRunLangModal');
+      if (!firstRun) return;
+      if (!chosenHere) firstRun.style.display = 'flex';
+      else if (firstRun.parentNode) firstRun.parentNode.removeChild(firstRun);
     })();
     function firstRunPickLang(l) {
       // Hide immediately so a slow POST doesn't leave the user staring
       // at an apparently-frozen modal.
       var modal = document.getElementById('firstRunLangModal');
-      if (modal) modal.style.display = 'none';
+      if (modal && modal.parentNode) modal.parentNode.removeChild(modal);
+      else if (modal) modal.style.display = 'none';
       // Persist to every available store synchronously so the post-
       // reload load handler sees the choice even if the POST fails or
       // is still in flight.
@@ -118,6 +132,14 @@
         <span class="nav-ic" data-icon="navMirror"></span>
         <span class="nav-lb" data-i18n="nav_mirror">Mirror</span>
       </button>
+      <button type="button" class="nav-tab" id="navTabTumblr" onclick="navTo('tumblr')" aria-label="Tumblr">
+        <span class="nav-ic" data-icon="navTumblr"></span>
+        <span class="nav-lb" data-i18n="nav_tumblr">Tumblr</span>
+      </button>
+      <button type="button" class="nav-tab" id="navTabX" onclick="navTo('x')" aria-label="X">
+        <span class="nav-ic" data-icon="navX"></span>
+        <span class="nav-lb" data-i18n="nav_x">X</span>
+      </button>
       <button type="button" class="nav-tab" id="navTabChat" onclick="navTo('chat')" aria-label="Chat">
         <span class="nav-ic" data-icon="messenger"></span>
         <span class="nav-lb" data-i18n="nav_chat">Chat</span>
@@ -142,6 +164,102 @@
         <span class="nav-lb" data-i18n="nav_settings">Settings</span>
       </button>
     </nav>
+
+    <!-- BEGIN tumblr -->
+    <!-- Public Tumblr blogs (protocol ChatType 3). Its own pane like the
+         Mirror folder: the nav tab opens it, a row opens that blog's feed. -->
+    <section class="tmb-section" id="tmbSection" aria-label="Tumblr" aria-hidden="true">
+      <header class="tmb-head">
+        <button type="button" class="icon-btn" onclick="navTo('feed')" aria-label="Back" data-i18n-aria="tumblr_back" data-icon="arrowLeft"></button>
+        <h2 class="tmb-title" data-i18n="nav_tumblr">Tumblr</h2>
+        <button type="button" class="icon-btn" onclick="tumblrCopyFeedLink()" aria-label="Copy Tumblr link" data-i18n-aria="tumblr_copy_link" data-icon="link"></button>
+        <button type="button" class="icon-btn" onclick="openTumblr()" aria-label="Refresh" data-i18n-aria="tumblr_refresh" data-icon="refresh"></button>
+      </header>
+      <p class="tmb-open-label" data-i18n="tumblr_open_label">Open any Tumblr blog</p>
+      <form class="tmb-open" id="tmbOpenForm" role="search" onsubmit="event.preventDefault(); tumblrOpenBlog(event); return false;">
+        <input class="tmb-open-input" id="tmbOpenInput" type="search" autocomplete="off" spellcheck="false"
+               aria-label="Tumblr blog" data-i18n-aria="tumblr_open_placeholder"
+               onkeydown="return tumblrOpenKey(event)">
+        <button type="submit" class="tmb-open-btn" data-i18n="tumblr_open_btn">Open</button>
+      </form>
+      <p class="tmb-link-out" id="tmbLinkOut" hidden></p>
+      <div class="tmb-recent" id="tmbRecent" hidden></div>
+      <div class="tmb-folders" id="tmbFolders" role="tablist" aria-label="Tumblr folders"></div>
+      <div class="tmb-list" id="tmbList" role="list"></div>
+      <div class="tmb-sheet-wrap" id="tmbSheetWrap" hidden>
+        <div class="tmb-sheet" id="tmbSheet" role="dialog" aria-modal="true" aria-labelledby="tmbSheetTitle">
+          <div class="tmb-sheet-head">
+            <h3 class="tmb-sheet-title" id="tmbSheetTitle"></h3>
+            <button type="button" class="icon-btn" onclick="tumblrSheetClose()" aria-label="Close"
+                    data-i18n-aria="tumblr_cancel" data-icon="close"></button>
+          </div>
+          <div class="tmb-sheet-body" id="tmbSheetBody"></div>
+        </div>
+      </div>
+      <div class="tmb-detail" id="tmbDetail" hidden>
+        <header class="tmb-head">
+          <button type="button" class="icon-btn" onclick="tumblrBackToList()" aria-label="Back to blogs" data-i18n-aria="tumblr_back_to_blogs" data-icon="arrowLeft"></button>
+          <h2 class="tmb-title" id="tmbDetailTitle"></h2>
+          <button type="button" class="icon-btn tmb-hd-btn tmb-hd-save" onclick="tumblrSaveCurrent()"
+                  aria-label="Save blog" aria-pressed="false" data-i18n-aria="tumblr_save" data-icon="bookmark"></button>
+          <button type="button" class="icon-btn tmb-hd-btn" onclick="tumblrMoveCurrent()"
+                  aria-label="Move blog to a folder" data-i18n-aria="tumblr_move_to" data-icon="folderMove"></button>
+          <button type="button" class="icon-btn" onclick="reloadTumblrPosts()" aria-label="Refresh" data-i18n-aria="tumblr_refresh" data-icon="refresh"></button>
+          <button type="button" class="icon-btn tmb-hd-btn tmb-hd-remove" onclick="tumblrRemoveCurrent()"
+                  aria-label="Remove blog" data-i18n-aria="tumblr_remove" data-icon="delete"></button>
+        </header>
+        <div class="tmb-posts" id="tmbPosts" role="log"></div>
+      </div>
+      <div class="tmb-empty" id="tmbEmpty" hidden>
+        <p class="tmb-empty-title" data-i18n="tumblr_empty_title">No Tumblr blogs yet</p>
+        <p class="tmb-empty-hint" data-i18n="tumblr_empty_hint">Type a blog name in the box above, then tap Open.</p>
+      </div>
+    </section>
+    <!-- END tumblr -->
+
+    <!-- BEGIN x -->
+    <!-- Public X accounts, read through RSS mirrors by the app itself: same
+         shape as the Tumblr section (list, open any handle, folders, zoom). -->
+    <section class="tmb-section x-section" id="xSection" aria-label="X" aria-hidden="true">
+      <header class="tmb-head">
+        <button type="button" class="icon-btn" onclick="navTo('feed')" aria-label="Back" data-i18n-aria="tumblr_back" data-icon="arrowLeft"></button>
+        <h2 class="tmb-title" data-i18n="nav_x">X</h2>
+        <button type="button" class="icon-btn" onclick="openXSection()" aria-label="Refresh" data-i18n-aria="tumblr_refresh" data-icon="refresh"></button>
+      </header>
+      <p class="tmb-open-label" data-i18n="x_open_label">Open any X account</p>
+      <form class="tmb-open" id="xOpenForm" role="search" onsubmit="event.preventDefault(); xOpenAccount(event); return false;">
+        <input class="tmb-open-input" id="xOpenInput" type="search" autocomplete="off" spellcheck="false"
+               aria-label="X account" data-i18n-aria="x_open_placeholder"
+               onkeydown="return xOpenKey(event)">
+        <button type="submit" class="tmb-open-btn" data-i18n="x_open_btn">Open</button>
+      </form>
+      <div class="tmb-recent" id="xRecent" hidden></div>
+      <div class="tmb-folders" id="xFolders" role="tablist" aria-label="X folders"></div>
+      <div class="tmb-list" id="xList" role="list"></div>
+      <div class="tmb-sheet-wrap" id="xSheetWrap" hidden>
+        <div class="tmb-sheet" id="xSheet" role="dialog" aria-modal="true" aria-labelledby="xSheetTitle">
+          <div class="tmb-sheet-head">
+            <h3 class="tmb-sheet-title" id="xSheetTitle"></h3>
+            <button type="button" class="icon-btn" onclick="xSheetClose()" aria-label="Close"
+                    data-i18n-aria="tumblr_cancel" data-icon="close"></button>
+          </div>
+          <div class="tmb-sheet-body" id="xSheetBody"></div>
+        </div>
+      </div>
+      <div class="tmb-detail" id="xDetail" hidden>
+        <header class="tmb-head">
+          <button type="button" class="icon-btn" onclick="xBackToList()" aria-label="Back to accounts" data-i18n-aria="x_back_to_accounts" data-icon="arrowLeft"></button>
+          <h2 class="tmb-title" id="xDetailTitle"></h2>
+          <button type="button" class="icon-btn" onclick="reloadXPosts()" aria-label="Refresh" data-i18n-aria="tumblr_refresh" data-icon="refresh"></button>
+        </header>
+        <div class="tmb-posts" id="xPosts" role="log"></div>
+      </div>
+      <div class="tmb-empty" id="xEmpty" hidden>
+        <p class="tmb-empty-title" data-i18n="x_empty_title">No X accounts yet</p>
+        <p class="tmb-empty-hint" data-i18n="x_empty_hint">Type an account name or paste a profile link above.</p>
+      </div>
+    </section>
+    <!-- END x -->
 
     <!-- SIDEBAR -->
     <div class="sidebar" id="sidebar">
@@ -522,6 +640,17 @@
           data-i18n="settings_tab_backup">Backup</button>
         <button type="button" class="settings-tab" id="settingsTabBtnAbout" onclick="switchSettingsTab('about')"
           data-i18n="settings_tab_about">About</button>
+      </div>
+
+      <!-- ===== Favorites tab ===== -->
+      <div class="settings-panel" id="settingsPanelFavorites">
+        <div class="fav-head">
+          <span class="group-label" data-i18n="favorites">Favorites</span>
+          <span class="fav-count" id="favCountLabel" hidden></span>
+        </div>
+        <p class="fav-hint" data-i18n="favorites_hint">Tap the heart on a photo in the Tumblr or X section to keep it here.</p>
+        <div class="fav-grid" id="favoritesGrid"></div>
+        <p class="fav-empty" id="favoritesEmpty" data-i18n="favorites_empty">No favorite photos yet.</p>
       </div>
 
       <!-- ===== Display tab ===== -->
@@ -1208,6 +1337,9 @@
   <script src="/static/js/tel.js"></script>
   <!-- END tel -->
   <!-- Nav layer loads last so every open*/close* it wraps already exists. -->
+  <script src="/static/js/tumblr.js"></script>
+  <script src="/static/js/x.js"></script>
+  <script src="/static/js/favorites.js"></script>
   <script src="/static/js/nav.js"></script>
 </body>
 
