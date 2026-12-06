@@ -118,71 +118,31 @@ func FetchXUser(ctx context.Context, client *http.Client, username, instancesCSV
 		return nil, "", fmt.Errorf("missing username")
 	}
 
+	instances := normalizeXRSSInstances(instancesCSV)
+	type xResult struct {
+		posts []PublicPost
+		title string
+		err   error
+	}
+	results := make(chan xResult, len(instances))
+	for _, instance := range instances {
+		go func(instance string) {
+			posts, title, err := fetchXFromMirror(ctx, client, instance, username)
+			results <- xResult{posts: posts, title: title, err: err}
+		}(instance)
+	}
+
 	var lastErr error
 	rateLimited := false
-	for _, instance := range normalizeXRSSInstances(instancesCSV) {
-		u := strings.TrimSuffix(instance, "/") + "/" + url.PathEscape(username) + "/rss"
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-		if err != nil {
-			lastErr = err
-			continue
+	for range instances {
+		res := <-results
+		if res.err == nil {
+			return res.posts, res.title, nil
 		}
-		req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; thefeed/1.0)")
-		req.Header.Set("Accept", "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8")
-
-		resp, err := client.Do(req)
-		if err != nil {
-			lastErr = fmt.Errorf("%s: %w", instance, err)
-			continue
-		}
-		body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxXRSSBodyBytes))
-		if cerr := resp.Body.Close(); cerr != nil {
-			lastErr = fmt.Errorf("%s: close body: %w", instance, cerr)
-			continue
-		}
-		if readErr != nil {
-			lastErr = fmt.Errorf("%s: %w", instance, readErr)
-			continue
-		}
-		if resp.StatusCode == http.StatusTooManyRequests {
+		if errors.Is(res.err, ErrPublicRateLimited) {
 			rateLimited = true
-			lastErr = ErrPublicRateLimited
-			continue
 		}
-		if resp.StatusCode != http.StatusOK {
-			lastErr = fmt.Errorf("%s: unexpected HTTP status %s", instance, resp.Status)
-			continue
-		}
-
-		msgs, sources, title, err := parseXRSSMessagesWithMedia(body, username)
-		if err != nil {
-			lastErr = fmt.Errorf("%s: %w", instance, err)
-			continue
-		}
-		posts := make([]PublicPost, 0, len(msgs))
-		for i, m := range msgs {
-			if !isReadableText(m.Text) {
-				continue
-			}
-			post := PublicPost{ID: m.ID, Text: m.Text, Timestamp: m.Timestamp}
-			if i < len(sources) {
-				src := sources[i]
-				if src.tag == protocol.MediaVideo {
-					post.Video = src.url
-				} else if src.url != "" {
-					post.Images = append([]string{src.url}, src.extraURLs...)
-				}
-			}
-			posts = append(posts, post)
-		}
-		if len(posts) == 0 {
-			lastErr = fmt.Errorf("%s: no readable posts", instance)
-			continue
-		}
-		if strings.TrimSpace(title) == "" {
-			title = "@" + username
-		}
-		return posts, title, nil
+		lastErr = res.err
 	}
 	if rateLimited {
 		return nil, "", ErrPublicRateLimited
@@ -191,4 +151,67 @@ func FetchXUser(ctx context.Context, client *http.Client, username, instancesCSV
 		lastErr = fmt.Errorf("no X mirrors configured")
 	}
 	return nil, "", lastErr
+}
+
+// xMirrorTimeout bounds one mirror attempt so a dead host cannot hold the X
+// section open; mirrors are raced, so a working one answers immediately.
+const xMirrorTimeout = 10 * time.Second
+
+func fetchXFromMirror(ctx context.Context, client *http.Client, instance, username string) ([]PublicPost, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, xMirrorTimeout)
+	defer cancel()
+
+	u := strings.TrimSuffix(instance, "/") + "/" + url.PathEscape(username) + "/rss"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; thefeed/1.0)")
+	req.Header.Set("Accept", "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, "", fmt.Errorf("%s: %w", instance, err)
+	}
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxXRSSBodyBytes))
+	if cerr := resp.Body.Close(); cerr != nil {
+		return nil, "", fmt.Errorf("%s: close body: %w", instance, cerr)
+	}
+	if readErr != nil {
+		return nil, "", fmt.Errorf("%s: %w", instance, readErr)
+	}
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return nil, "", ErrPublicRateLimited
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, "", fmt.Errorf("%s: unexpected HTTP status %s", instance, resp.Status)
+	}
+
+	msgs, sources, title, err := parseXRSSMessagesWithMedia(body, username)
+	if err != nil {
+		return nil, "", fmt.Errorf("%s: %w", instance, err)
+	}
+	posts := make([]PublicPost, 0, len(msgs))
+	for i, m := range msgs {
+		if !isReadableText(m.Text) {
+			continue
+		}
+		post := PublicPost{ID: m.ID, Text: m.Text, Timestamp: m.Timestamp}
+		if i < len(sources) {
+			src := sources[i]
+			if src.tag == protocol.MediaVideo {
+				post.Video = src.url
+			} else if src.url != "" {
+				post.Images = append([]string{src.url}, src.extraURLs...)
+			}
+		}
+		posts = append(posts, post)
+	}
+	if len(posts) == 0 {
+		return nil, "", fmt.Errorf("%s: no readable posts", instance)
+	}
+	if strings.TrimSpace(title) == "" {
+		title = "@" + username
+	}
+	return posts, title, nil
 }
