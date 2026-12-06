@@ -108,7 +108,7 @@
       height: 16px;
       padding: 0 4px;
       border-radius: 8px;
-      background: var(--error);
+      background: #c62828;
       color: #fff;
       font-size: 9px;
       font-weight: 700;
@@ -1265,7 +1265,7 @@
     }
 
     .nav-badge-count.nav-badge-warn {
-      background: var(--error);
+      background: #c62828;
     }
 
     .rs-count {
