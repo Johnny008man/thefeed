@@ -44,6 +44,7 @@
 
     .nav-tab {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -96,7 +97,35 @@
     }
 
     .nav-lb {
-      line-height: 1;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    /* Phone widths: eight tabs no longer fit in one row, so the bar lays them
+       out four to a row and the lists clear the taller bar. */
+    @media (max-width: 430px) {
+      .nav-bar {
+        left: 8px;
+        right: 8px;
+        height: auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        row-gap: 2px;
+        padding: 6px 2px;
+      }
+
+      .nav-tab {
+        min-height: 42px;
+      }
+
+      .channel-list {
+        padding-bottom: calc(128px + var(--safe-bottom)) !important;
+      }
+
+      .resolver-sidebar,
+      .tm-channels-list {
+        padding-bottom: calc(128px + var(--safe-bottom));
+      }
     }
 
     .nav-badge {
