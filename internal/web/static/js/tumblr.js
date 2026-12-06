@@ -415,6 +415,8 @@ function tumblrCloseForNav() {
 // localStorage so the list survives restarts.
 var _tmbBrowseName = '';
 var _tmbRecentKey = 'tmb_recents';
+// The hero picture of a freshly opened blog gets eager, high-priority loading.
+var _tmbHeroDone = false;
 
 // Tumblr blog handles are case-insensitive, so every handle is stored and
 // compared in lower case. Without this "Cherwallyx" and "cherwallyx" become two
@@ -594,7 +596,10 @@ async function tumblrBrowse(raw) {
 
   var sec = document.getElementById('tmbSection');
   if (!sec) return;
+  var sec = document.getElementById('tmbSection');
+  if (!sec) return;
   _tmbOpenIdx = -1;
+  _tmbHeroDone = false;
   _tmbBrowseName = name;
   document.documentElement.classList.add('tmb-open');
   document.documentElement.classList.add('tmb-detail-open');
@@ -688,12 +693,19 @@ function _tumblrBrowsePostNode(post) {
       var img = document.createElement('img');
       img.className = 'tmb-post-img';
       img.loading = 'lazy';
+      img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.alt = '';
+      var size = _tmbImgSize(src);
+      if (size) {
+        img.width = size.width;
+        if (size.height) img.height = size.height;
+      }
       img.addEventListener('error', function () {
         // Old Tumblr photo URLs are http:// and the app's WebView refuses
         // cleartext, so retry once over https before dropping the image
         // instead of leaving an invisible broken one.
+        img.removeAttribute('srcset');
         if (!img.dataset.retried && /^http:\/\//i.test(img.src)) {
           img.dataset.retried = '1';
           img.src = img.src.replace(/^http:\/\//i, 'https://');
@@ -709,7 +721,16 @@ function _tumblrBrowsePostNode(post) {
         }
         img.remove();
       });
-      img.src = browseImg(src);
+      img.srcset = browseImg(src, 640) + ' 640w, ' + browseImg(src, 1280) + ' 1280w';
+      img.sizes = '(min-width: 1100px) 1100px, 100vw';
+      img.src = browseImg(src, 640);
+      // The first picture of a freshly opened blog is what the reader waits
+      // for, so it skips lazy loading and gets the high-priority slot.
+      if (!_tmbHeroDone) {
+        _tmbHeroDone = true;
+        img.loading = 'eager';
+        img.fetchPriority = 'high';
+      }
       img.dataset.src = src;
       var meta = { link: post.link, handle: _tmbActiveHandle, kind: 'tumblr' };
       img.addEventListener('click', function () { openPhotoZoom(imgs, shown, meta); });
@@ -1371,9 +1392,22 @@ function appendFeedMore(box, name, start, more, make, seen) {
 // Photos load through the app's own server: it resolves the CDN over
 // DNS-over-HTTPS and caches the bytes, so a blocked CDN or poisoned DNS does
 // not leave empty cards. The original URL is still what gets favorited.
-function browseImg(url) {
+// width asks the proxy for the CDN variant nearest that many pixels, so a
+// thumbnail does not pull a 1280px JPEG; 0 keeps the full-size original.
+function browseImg(url, width) {
   if (!url || url.indexOf('/api/browse/img?') === 0) return url;
-  return '/api/browse/img?u=' + encodeURIComponent(url);
+  return '/api/browse/img?u=' + encodeURIComponent(url) + (width > 0 ? '&w=' + (width | 0) : '');
+}
+
+// _tmbImgSize reads the pixel size Tumblr's CDN puts in the path (s640x960) or
+// the legacy suffix (_1280.jpg), so the tag can reserve the right box and the
+// feed stops jumping while pictures arrive.
+function _tmbImgSize(url) {
+  var m = /\/s(\d+)x(\d+)(?:_c\d+)?\//.exec(url || '');
+  if (m) return { width: parseInt(m[1], 10), height: parseInt(m[2], 10) };
+  m = /_(\d{2,4})(?:sq)?\.(?:jpe?g|png|gif|webp)(?:\?|$)/i.exec(url || '');
+  if (m) return { width: parseInt(m[1], 10), height: 0 };
+  return null;
 }
 
 var _pzList = [];
@@ -1499,7 +1533,7 @@ function _pzRender() {
       img.dataset.direct = '1';
       img.src = src;
     };
-    img.src = browseImg(src) || '';
+    img.src = browseImg(src, 1280) || '';
   }
   if (count) count.textContent = (_pzIdx + 1) + ' / ' + _pzList.length;
   var favSlot = document.getElementById('pzFav');
