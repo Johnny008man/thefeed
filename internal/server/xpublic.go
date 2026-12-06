@@ -109,7 +109,7 @@ func NewXPublicReader(accounts []string, feed *Feed, msgLimit int, baseCh int, i
 }
 
 func normalizeXRSSInstances(instancesCSV string) []string {
-	defaults := []string{"https://nitter.cf", "https://xcancel.com", "https://nitter.net"}
+	defaults := []string{"https://xcancel.com", "https://nitter.poast.org", "https://nitter.tiekoetter.com"}
 	if strings.TrimSpace(instancesCSV) == "" {
 		return defaults
 	}

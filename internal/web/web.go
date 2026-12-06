@@ -275,6 +275,9 @@ type Server struct {
 
 	mu               sync.RWMutex
 	config           *Config
+	// publicFeedClient is used by the Tumblr and X sections' endpoints; nil
+	// means the package defaults (a 25s-timeout HTTP client).
+	publicFeedClient *http.Client
 	fetcher          *client.Fetcher
 	cache            *client.Cache
 	channels         []protocol.ChannelInfo
@@ -532,6 +535,8 @@ func (s *Server) serve(ln net.Listener) error {
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticSub))))
 
 	mux.HandleFunc("/api/status", s.handleStatus)
+	mux.HandleFunc("/api/tumblr/blog", s.handleTumblrBlog)
+	mux.HandleFunc("/api/x/user", s.handleXUser)
 	mux.HandleFunc("/api/config", s.handleConfig)
 	mux.HandleFunc("/api/channels", s.handleChannels)
 	mux.HandleFunc("/api/messages/", s.handleMessages)
