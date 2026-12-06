@@ -13,9 +13,9 @@ function updateResolversBadge(count, bankCount) {
   if (!badge) return;
   badge.textContent = count + ' / ' + total;
   if (total > 500) {
-    badge.style.color = 'var(--error, #e74c3c)';
+    badge.style.color = '#c62828';
   } else {
-    badge.style.color = count > 0 ? 'var(--success, #27ae60)' : 'var(--error, #e74c3c)';
+    badge.style.color = count > 0 ? '#15803d' : '#c62828';
   }
 }
 async function refreshResolversBadge() {
@@ -99,7 +99,7 @@ async function _fetchBankBoard() {
     if (countEl) {
       // Show active / total so the user sees how many are currently usable.
       countEl.textContent = activeCount + ' / ' + (data.count || 0);
-      countEl.style.color = (data.count || 0) > 500 ? 'var(--error)' : '';
+      countEl.style.color = (data.count || 0) > 500 ? '#c62828' : '';
     }
     updateResolversBadge(activeCount, data.count || 0);
     el.innerHTML = _buildScoreboardTable(bank, true, true);

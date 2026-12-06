@@ -970,12 +970,12 @@
     }
 
     .btn-danger {
-      background: var(--error);
+      background: #c62828;
       color: #fff
     }
 
     .btn-danger:hover {
-      background: #c62828
+      background: #b71c1c
     }
 
     .btn-outline {

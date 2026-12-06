@@ -296,7 +296,7 @@
             Resolvers</span></button>
           <button class="stb" id="resolversSidebarBtn" onclick="openResolversModal()"><span
               data-i18n="sidebar_resolvers">Resolvers</span> <span class="stb-badge" id="resolversBadge"
-              style="color:var(--error)">0</span></button>
+              style="color:#c62828">0</span></button>
           <!-- BEGIN telemirror -->
           <button class="stb tm-sidebar-btn" id="telemirrorSidebarBtn" onclick="openTelemirror()"
             data-i18n-title="telemirror_btn_title"><span data-i18n="telemirror_btn">Browse channels</span><span
@@ -378,7 +378,7 @@
           <div class="sm-header-actions" id="savedHeaderActions">
             <button class="icon-btn" id="savedSearchToggle" onclick="toggleSavedSearch()"
               data-i18n-title="search_saved" title="Search" data-icon="magnifier"></button>
-            <button class="icon-btn" id="savedLockBtn" onclick="toggleSavedPassphrase()" title=""></button>
+            <button class="icon-btn" id="savedLockBtn" onclick="toggleSavedPassphrase()" title="" data-i18n-aria="aria_saved_lock"></button>
           </div>
           <span class="next-fetch-label" id="nextFetchTimer"></span><span class="next-fetch-info" id="nextFetchInfoBtn"
             style="display:none" data-i18n-title="next_fetch_info" title="" onclick="showToast(t('next_fetch_info'))"
@@ -695,7 +695,7 @@
               style="width:100%;padding:8px 12px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box;margin-bottom:6px">
             <input type="password" id="appPasswordConfirm" placeholder="" data-i18n-ph="password_confirm_ph"
               style="width:100%;padding:8px 12px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box">
-            <div id="passwordError" style="color:var(--error);font-size:12px;margin-top:4px;display:none"></div>
+            <div id="passwordError" style="color:#c62828;font-size:12px;margin-top:4px;display:none"></div>
             <div style="margin-top:8px">
               <button class="btn btn-primary" onclick="setAppPassword()" style="font-size:12px;padding:6px 14px"
                 data-i18n="password_set">Set Password</button>
@@ -707,18 +707,18 @@
                 <span class="password-status-dot"></span>
                 <span data-i18n="password_active">Password is active</span>
               </div>
-              <button class="btn btn-flat btn-sm" onclick="showPasswordRemovePrompt()" style="color:var(--error)"
+              <button class="btn btn-flat btn-sm" onclick="showPasswordRemovePrompt()" style="color:#c62828"
                 data-i18n="password_change_remove">Change / Remove</button>
             </div>
             <div id="passwordRemovePrompt" style="display:none;margin-top:8px">
               <input type="password" id="appPasswordCurrent" placeholder="" data-i18n-ph="password_current_ph"
                 style="width:100%;padding:8px 12px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;font-size:13px;box-sizing:border-box">
-              <div id="passwordRemoveError" style="color:var(--error);font-size:12px;margin-top:4px;display:none"></div>
+              <div id="passwordRemoveError" style="color:#c62828;font-size:12px;margin-top:4px;display:none"></div>
               <div style="display:flex;gap:6px;margin-top:8px">
                 <button class="btn btn-primary" onclick="changeAppPassword()" style="font-size:12px;padding:6px 14px"
                   data-i18n="password_change">Change</button>
                 <button class="btn btn-flat" onclick="removeAppPassword()"
-                  style="font-size:12px;padding:6px 14px;color:var(--error)" data-i18n="password_remove">Remove</button>
+                  style="font-size:12px;padding:6px 14px;color:#c62828" data-i18n="password_remove">Remove</button>
                 <button class="btn btn-flat" onclick="hidePasswordRemovePrompt()"
                   style="font-size:12px;padding:6px 14px" data-i18n="cancel">Cancel</button>
               </div>
@@ -944,7 +944,7 @@
             title="Paste" aria-label="Paste" style="font-size:14px" data-icon="copy"></button>
           <button class="btn btn-primary btn-sm" onclick="doImportUri()" data-i18n="import">Import</button>
         </div>
-        <div id="importError" style="color:var(--error);font-size:12px;display:none;margin-top:6px"></div>
+        <div id="importError" style="color:#c62828;font-size:12px;display:none;margin-top:6px"></div>
         <div id="importSuccess" style="color:var(--success);font-size:12px;display:none;margin-top:6px"></div>
         <button type="button" class="dc-toggle" id="dcToggle" onclick="toggleDefaultConfigs()" aria-expanded="false">
           <img class="lion-sun-icon dc-toggle-emblem" src="/static/lion-sun.svg" alt="">
@@ -1036,7 +1036,7 @@
         </div>
         <div id="peChannelList" style="max-height:150px;overflow-y:auto"></div>
       </div>
-      <div id="peError" style="color:var(--error);font-size:12px;display:none;margin-top:8px"></div>
+      <div id="peError" style="color:#c62828;font-size:12px;display:none;margin-top:8px"></div>
       <div class="modal-actions">
         <button class="btn btn-flat" onclick="closeProfileEditor()" data-i18n="cancel">Cancel</button>
         <button class="btn btn-danger" id="peDeleteBtn" style="display:none" onclick="deleteEditingProfile()"
