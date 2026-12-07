@@ -133,10 +133,14 @@
       }
 
       .messages,
-      .tmb-list,
-      .tmb-posts,
       .sm-scroll {
-        margin-bottom: calc(128px + var(--safe-bottom));
+        padding-bottom: calc(128px + var(--safe-bottom));
+      }
+
+      /* The section panes are fixed to the viewport; on phones the bar is two
+         rows tall, so they have to stop above it instead of behind it. */
+      .tmb-section {
+        bottom: calc(128px + var(--safe-bottom));
       }
     }
 
@@ -199,10 +203,8 @@
     }
 
     .messages,
-    .tmb-list,
-    .tmb-posts,
     .sm-scroll {
-      margin-bottom: calc(82px + var(--safe-bottom));
+      padding-bottom: calc(82px + var(--safe-bottom));
     }
 
     @media (max-width: 768px) {
