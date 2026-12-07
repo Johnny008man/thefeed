@@ -140,6 +140,10 @@
         <span class="nav-ic" data-icon="navX"></span>
         <span class="nav-lb" data-i18n="nav_x">X</span>
       </button>
+      <button type="button" class="nav-tab" id="navTabBluesky" onclick="navTo('bluesky')" aria-label="Bluesky">
+        <span class="nav-ic" data-icon="navBluesky"></span>
+        <span class="nav-lb" data-i18n="nav_bluesky">Bluesky</span>
+      </button>
       <button type="button" class="nav-tab" id="navTabChat" onclick="navTo('chat')" aria-label="Chat">
         <span class="nav-ic" data-icon="messenger"></span>
         <span class="nav-lb" data-i18n="nav_chat">Chat</span>
@@ -260,6 +264,29 @@
       </div>
     </section>
     <!-- END x -->
+
+    <!-- BEGIN bluesky -->
+    <section class="tmb-section bsky-section" id="bskySection" aria-label="Bluesky" aria-hidden="true">
+      <header class="tmb-head">
+        <button type="button" class="icon-btn" onclick="navTo('feed')" aria-label="Back" data-i18n-aria="tumblr_back" data-icon="arrowLeft"></button>
+        <h2 class="tmb-title" data-i18n="nav_bluesky">Bluesky</h2>
+        <button type="button" class="icon-btn" onclick="bskyReload()" aria-label="Refresh" data-i18n-aria="tumblr_refresh" data-icon="refresh"></button>
+      </header>
+      <p class="tmb-open-label" data-i18n="bsky_open_label">Open any Bluesky account</p>
+      <form class="tmb-open" id="bskyOpenForm" role="search"
+            onsubmit="event.preventDefault(); bskyOpenAccount(); return false;">
+        <input class="tmb-open-input" id="bskyOpenInput" type="search" autocomplete="off" spellcheck="false"
+               aria-label="Bluesky handle" data-i18n-aria="bsky_open_placeholder"
+               onkeydown="return bskyOpenKey(event)">
+        <button type="submit" class="tmb-open-btn" data-i18n="bsky_open_btn">Open</button>
+      </form>
+      <div class="tmb-posts" id="bskyPosts" role="log"></div>
+      <div class="tmb-empty" id="bskyEmpty">
+        <p class="tmb-empty-title" data-i18n="bsky_empty_title">No account open yet</p>
+        <p class="tmb-empty-hint" data-i18n="bsky_empty_hint">Type a handle such as bsky.app above.</p>
+      </div>
+    </section>
+    <!-- END bluesky -->
 
     <!-- SIDEBAR -->
     <div class="sidebar" id="sidebar">
@@ -1339,6 +1366,7 @@
   <!-- Nav layer loads last so every open*/close* it wraps already exists. -->
   <script src="/static/js/tumblr.js"></script>
   <script src="/static/js/x.js"></script>
+  <script src="/static/js/bluesky.js"></script>
   <script src="/static/js/favorites.js"></script>
   <script src="/static/js/nav.js"></script>
 </body>

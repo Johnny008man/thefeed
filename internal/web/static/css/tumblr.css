@@ -17,7 +17,8 @@
 }
 
 html.tmb-open #tmbSection,
-html.x-open #xSection {
+html.x-open #xSection,
+html.bsky-open #bskySection {
   display: flex;
 }
 
@@ -149,7 +150,8 @@ html.x-open #xSection {
 @media (max-width: 768px) {
 
   html.tmb-open #sidebar,
-  html.x-open #sidebar {
+  html.x-open #sidebar,
+  html.bsky-open #sidebar {
     visibility: hidden;
   }
 }

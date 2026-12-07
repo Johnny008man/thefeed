@@ -74,8 +74,33 @@ func (s *Server) handleXUser(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func writeJSONStatus(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
+// handleBlueskyUser serves /api/bluesky/user?name=<handle>&cursor=<n> for the
+// Bluesky section: a public author feed plus the cursor for the next page.
+func (s *Server) handleBlueskyUser(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimSpace(r.URL.Query().Get("name"))
+	if name == "" {
+		writeJSONStatus(w, http.StatusBadRequest, map[string]any{"error": "missing bluesky handle"})
+		return
+	}
+	cursor := strings.TrimSpace(r.URL.Query().Get("cursor"))
+
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	posts, title, next, err := server.FetchBlueskyUserPage(ctx, s.publicFeedClient, name, cursor, publicFeedPageSize)
+	if err != nil {
+		writeJSONStatus(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		return
+	}
+
+	writeJSON(w, map[string]any{
+		"title":  title,
+		"posts":  posts,
+		"next":   next,
+		"cursor": next,
+	})
+}
+
+func writeJSONStatus(w http.ResponseWriter, status int, v any) {	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }

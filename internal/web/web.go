@@ -537,6 +537,7 @@ func (s *Server) serve(ln net.Listener) error {
 	mux.HandleFunc("/api/status", s.handleStatus)
 	mux.HandleFunc("/api/tumblr/blog", s.handleTumblrBlog)
 	mux.HandleFunc("/api/x/user", s.handleXUser)
+	mux.HandleFunc("/api/bluesky/user", s.handleBlueskyUser)
 	mux.HandleFunc("/api/browse/img", s.handleBrowseImg)
 	mux.HandleFunc("/api/config", s.handleConfig)
 	mux.HandleFunc("/api/channels", s.handleChannels)

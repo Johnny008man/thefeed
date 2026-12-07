@@ -6,9 +6,10 @@
 
 // Scanner + Bank are merged into one 'resolver' section (bank-centric, with the
 // scanner reachable from inside it).
-var NAV_TABS = ['feed', 'mirror', 'tumblr', 'x', 'chat', 'tel', 'resolver', 'settings'];
+var NAV_TABS = ['feed', 'mirror', 'tumblr', 'x', 'bluesky', 'chat', 'tel', 'resolver', 'settings'];
 var NAV_TAB_ID = {
   feed: 'navTabFeed', mirror: 'navTabMirror', tumblr: 'navTabTumblr', x: 'navTabX',
+  bluesky: 'navTabBluesky',
   chat: 'navTabChat', tel: 'navTabTel', resolver: 'navTabResolver',
   settings: 'navTabSettings'
 };
@@ -99,6 +100,7 @@ function navTo(tab) {
     mirror: { flag: 'tm-open', open: 'openTelemirror', off: 'tmCloseForNav' },
     tumblr: { flag: 'tmb-open', open: 'openTumblr', off: 'tumblrCloseForNav' },
     x: { flag: 'x-open', open: 'openXSection', off: 'xCloseForNav' },
+    bluesky: { flag: 'bsky-open', open: 'openBluesky', off: 'bskyCloseForNav' },
     chat: { flag: 'chat-section', open: 'openMessenger', off: 'chatCloseForNav' },
     tel: { flag: 'tel-section', open: 'openTel', off: 'telCloseForNav' },
     resolver: { flag: 'resolver-section', open: 'openResolverSection', off: 'resolverCloseForNav' },
@@ -296,7 +298,7 @@ function initPullToRefresh() {
 // ----- horizontal swipe navigation between sections -----
 // Sequence the user steps through with a horizontal swipe. Swipe right→left
 // (finger leftward) advances; left→right goes back.
-var NAV_SEQUENCE = ['feed', 'mirror', 'tumblr', 'x', 'chat', 'tel', 'resolver', 'settings'];
+var NAV_SEQUENCE = ['feed', 'mirror', 'tumblr', 'x', 'bluesky', 'chat', 'tel', 'resolver', 'settings'];
 
 function _isOpen(id) {
   var el = document.getElementById(id);
@@ -309,6 +311,7 @@ function currentScreen() {
   if (document.documentElement.classList.contains('tm-open')) return 'mirror';
   if (document.documentElement.classList.contains('tmb-open')) return 'tumblr';
   if (document.documentElement.classList.contains('x-open')) return 'x';
+  if (document.documentElement.classList.contains('bsky-open')) return 'bluesky';
   if (document.documentElement.classList.contains('chat-section')) return 'chat';
   if (document.documentElement.classList.contains('tel-section')) return 'tel';
   if (document.documentElement.classList.contains('resolver-section')) return 'resolver';
